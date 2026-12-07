@@ -14,7 +14,8 @@ use notify_debouncer_full::notify::{
     WatcherKind,
 };
 use notify_debouncer_full::{
-    DebounceEventHandler, DebouncedEvent, Debouncer, RecommendedCache, new_debouncer_opt,
+    Config as DebouncerConfig, DebounceEventHandler, DebouncedEvent, Debouncer, RecommendedCache,
+    new_debouncer_opt,
 };
 
 use super::{DEBOUNCE, WatchError};
@@ -76,11 +77,9 @@ pub(super) fn debounce(
     handler: impl DebounceEventHandler,
 ) -> Result<(Debouncer<Inotify, RecommendedCache>, Inotify), WatchError> {
     let debouncer = new_debouncer_opt::<_, Inotify, RecommendedCache>(
-        DEBOUNCE,
-        None,
+        DebouncerConfig::default().with_timeout(DEBOUNCE),
         handler,
         RecommendedCache::new(),
-        Config::default(),
     )?;
     let watch = CONSTRUCTED
         .with_borrow_mut(Option::take)
@@ -168,10 +167,7 @@ fn is_vanished(error: &notify::Error) -> bool {
     match &error.kind {
         ErrorKind::PathNotFound => true,
         ErrorKind::Io(io_error) => io_error.kind() == io::ErrorKind::NotFound,
-        ErrorKind::Generic(_)
-        | ErrorKind::WatchNotFound
-        | ErrorKind::InvalidConfig(_)
-        | ErrorKind::MaxFilesWatch => false,
+        _ => false,
     }
 }
 
