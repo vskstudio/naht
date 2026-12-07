@@ -167,7 +167,12 @@ fn is_vanished(error: &notify::Error) -> bool {
     match &error.kind {
         ErrorKind::PathNotFound => true,
         ErrorKind::Io(io_error) => io_error.kind() == io::ErrorKind::NotFound,
-        _ => false,
+        ErrorKind::Generic(_)
+        | ErrorKind::WatchNotFound
+        | ErrorKind::InvalidConfig(_)
+        | ErrorKind::MaxFilesWatch
+        | ErrorKind::WatchStartFailed
+        | _ => false,
     }
 }
 
