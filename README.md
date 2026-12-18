@@ -55,7 +55,7 @@ bidirectional sync between the daemon and Studio requires the plugin (Stage 6).
 - [`docs/quickstart.md`](docs/quickstart.md): install, init, serve, first round-trip, conflicts
 - [`docs/architecture.md`](docs/architecture.md): the system design
 - [`docs/spec.md`](docs/spec.md): the staged implementation spec (one stage = one PR)
-- [`site/`](site/): an animated Svelte documentation site (`cd site && npm install && npm run dev`)
+- [`site/`](site/): an animated Svelte documentation site (`cd site && bun install && bun run dev`)
 
 ## Contributing
 

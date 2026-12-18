@@ -15,16 +15,16 @@ project.
 
 ```sh
 cd site
-npm install
-npm run dev        # http://localhost:5173
+bun install
+bun run dev        # http://localhost:5173
 ```
 
 ## Build & test
 
 ```sh
-npm run build      # static output in site/dist/
-npm run preview    # serve the built site locally
-npm test           # Vitest: i18n logic + EN/FR dictionary parity
+bun run build      # static output in site/dist/
+bun run preview    # serve the built site locally
+bun run test       # Vitest: i18n logic + EN/FR dictionary parity
 ```
 
 `vite.config.js` sets `base: './'`, so `dist/` works from any path: GitHub Pages subpaths, a static
@@ -46,7 +46,7 @@ docker compose up --build     # builds, copies ./dist onto the host, container e
 The edge mounts `/home/naht.dev/dist` read-only as `/var/www/naht` and serves it; rebuild to
 publish a new version and the edge picks it up immediately (no reload needed).
 
-- `Dockerfile`: **build-only** image (Node, pinned by digest). It builds the Vite SPA and
+- `Dockerfile`: **build-only** image (Bun build stage, Alpine runtime, both pinned by digest). It builds the Vite SPA and
   pre-compresses every text asset (`gzip -9 -k`) so the edge serves the `.gz` via `gzip_static` with
   no request-time CPU. There is no runtime server stage.
 - `docker-compose.yml`: a disposable `naht_build` service: it copies `/app/dist` (with the
