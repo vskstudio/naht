@@ -33,13 +33,13 @@ host, or opened directly. It also holds the Vitest config (jsdom environment).
 ## Production (naht.dev)
 
 The site is served **straight from disk** by the shared `edge` nginx reverse proxy (separate repo,
-`EDGE_SITE=white`). There is **no per-site container** at runtime, no host port, and zero idle RAM.
+`EDGE_SITE=ganyu`). There is **no per-site container** at runtime, no host port, and zero idle RAM.
 The edge terminates TLS, enforces the Cloudflare-origin lock-down, and sets all security response
 headers. **There is intentionally no deploy script, no webhook, and no CI publish step**: the build
 is run by hand on the host.
 
 ```sh
-# on the white production host, in /home/naht.dev (this directory)
+# on the ganyu production host, in /home/naht.dev (this directory)
 docker compose up --build     # builds, copies ./dist onto the host, container exits 0
 ```
 
@@ -54,9 +54,9 @@ publish a new version and the edge picks it up immediately (no reload needed).
   port.
 - `vite.config.js` sets `build.sourcemap: false` so no original source or local paths ship.
 
-The edge vhost (`nginx/white.conf` in the edge repo) owns the SPA fallback to `index.html`,
+The edge vhost (`nginx/ganyu.conf` in the edge repo) owns the SPA fallback to `index.html`,
 immutable caching for hashed assets, security headers, and the `naht/origin.{pem,key}` Cloudflare
-Origin cert. Moving hosts also requires the naht.dev Cloudflare DNS to point at the white origin and
+Origin cert. Moving hosts also requires the naht.dev Cloudflare DNS to point at the ganyu origin and
 Authenticated Origin Pulls to stay enabled on the zone.
 
 CI (`.github/workflows/ci.yml`) verifies the image builds and runs a Trivy scan (fails on
