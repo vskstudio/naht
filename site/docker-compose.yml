@@ -1,5 +1,5 @@
 # Build definition for naht.dev: a static site served straight from disk by the
-# shared `edge` nginx reverse proxy (separate repo, EDGE_SITE=white). There is
+# shared `edge` nginx reverse proxy (separate repo). There is
 # NO runtime server here: this stack builds the site, copies the artifacts onto
 # the host, and exits. Nothing stays resident: zero idle RAM, no host port, no
 # `web` network membership.

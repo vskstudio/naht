@@ -118,6 +118,8 @@ jobs:
           bun-version-file: site/.bun-version
       - name: Install
         run: bun install --frozen-lockfile
+      - name: Audit (high+ severity, production deps)
+        run: bun audit --omit=dev --audit-level=high
       - name: Bun version matches the Dockerfile
         run: bun scripts/check-bun-version.ts
       - name: Lint
