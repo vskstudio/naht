@@ -1,71 +1,160 @@
-<script>
-  import { onMount } from 'svelte'
-  import { buildSearchIndex } from './registry.js'
-  import { order } from './nav.js'
-  import { navigate } from './router.js'
+<script lang="ts">
+    import { t } from "../../i18n"
+    import { doc } from "../links"
+    import { searchIndex } from "./registry"
+    import { navigate } from "./router"
+    import { searchEntries, type SearchEntry } from "./search-index"
 
-  export let open = false
-  export let locale = 'en'
-  let q = ''
-  let sel = 0
-  $: index = buildSearchIndex(locale, order)
+    let { open = $bindable(false) }: { open?: boolean } = $props()
 
-  $: results = q.trim()
-    ? index.filter((e) => e.text.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 12)
-    : index.filter((e) => e.heading === null)
-  $: if (results) sel = 0
+    let query = $state("")
+    let selected = $state(0)
+    let dialog = $state<HTMLDialogElement>()
 
-  function go(e) {
-    if (!e) return
-    navigate(e.id ? `#/docs/${e.slug}#${e.id}` : `#/docs/${e.slug}`)
-    open = false
-    q = ''
-  }
-  function onKey(ev) {
-    if (!open) return
-    if (ev.key === 'Escape') open = false
-    else if (ev.key === 'ArrowDown') { if (!results.length) return; sel = Math.min(sel + 1, results.length - 1); ev.preventDefault() }
-    else if (ev.key === 'ArrowUp') { sel = Math.max(sel - 1, 0); ev.preventDefault() }
-    else if (ev.key === 'Enter') { go(results[sel]); ev.preventDefault() }
-  }
-  onMount(() => {
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  })
+    const results = $derived(searchEntries(searchIndex, query))
+
+    $effect(() => {
+        void results
+        selected = 0
+    })
+
+    $effect(() => {
+        if (!dialog) return
+        if (open && !dialog.open) dialog.showModal()
+        if (!open && dialog.open) dialog.close()
+    })
+
+    function go(entry: SearchEntry | undefined) {
+        if (!entry) return
+        navigate(doc(entry.slug, entry.id ?? undefined))
+        open = false
+        query = ""
+    }
+
+    function onKeydown(event: KeyboardEvent) {
+        if (event.key === "ArrowDown") {
+            event.preventDefault()
+            selected = Math.min(selected + 1, results.length - 1)
+        } else if (event.key === "ArrowUp") {
+            event.preventDefault()
+            selected = Math.max(selected - 1, 0)
+        } else if (event.key === "Enter") {
+            event.preventDefault()
+            go(results[selected])
+        }
+    }
+
+    function onBackdrop(event: MouseEvent) {
+        if (event.target === dialog) open = false
+    }
 </script>
 
-{#if open}
-  <!-- svelte-ignore a11y-click-events-have-key-events -->
-  <div class="overlay" on:click={() => (open = false)} role="presentation">
-    <!-- svelte-ignore a11y-click-events-have-key-events -->
-    <!-- svelte-ignore a11y-interactive-supports-focus -->
-    <div class="modal" on:click|stopPropagation role="dialog" aria-label="Search docs" tabindex="-1">
-      <!-- svelte-ignore a11y-autofocus -->
-      <input autofocus placeholder="Search docs…" bind:value={q} />
-      <ul>
-        {#each results as r, i}
-          <!-- svelte-ignore a11y-click-events-have-key-events -->
-          <!-- svelte-ignore a11y-no-noninteractive-element-interactions -->
-          <li class:sel={i === sel} on:mouseenter={() => (sel = i)} on:click={() => go(r)}>
-            <span class="doc">{r.title}</span>{#if r.heading}<span class="sep">›</span><span class="head">{r.heading}</span>{/if}
-          </li>
-        {/each}
-        {#if !results.length}<li class="empty">No matches</li>{/if}
-      </ul>
+<dialog
+    bind:this={dialog}
+    aria-label={t.docs.search}
+    onclose={() => (open = false)}
+    onclick={onBackdrop}
+>
+    <div class="panel">
+        <input
+            type="search"
+            placeholder={t.docs.searchPlaceholder}
+            aria-label={t.docs.search}
+            bind:value={query}
+            onkeydown={onKeydown}
+        />
+        <ul>
+            {#each results as entry, index (`${entry.slug}#${entry.id}`)}
+                <li>
+                    <button
+                        type="button"
+                        class={{ selected: index === selected }}
+                        onmouseenter={() => (selected = index)}
+                        onclick={() => go(entry)}
+                    >
+                        <span class="page">{entry.title}</span>
+                        {#if entry.heading}
+                            <span class="heading">{entry.heading}</span>
+                        {/if}
+                    </button>
+                </li>
+            {:else}
+                <li class="empty">{t.docs.noMatch}</li>
+            {/each}
+        </ul>
     </div>
-  </div>
-{/if}
+</dialog>
 
 <style>
-  .overlay { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,0.55); display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; }
-  .modal { width: min(560px, 92vw); background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
-  input { width: 100%; padding: 16px 18px; background: none; border: none; border-bottom: 1px solid var(--border); color: var(--text); font-size: 1rem; outline: none; }
-  ul { list-style: none; margin: 0; padding: 6px; max-height: 50vh; overflow-y: auto; }
-  li { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 8px; color: var(--text-dim); cursor: pointer; font-size: 0.9rem; }
-  li.sel { background: var(--bg-soft); color: var(--text); }
-  .doc { color: var(--text); }
-  .sep { color: var(--text-faint); }
-  .head { color: var(--text-dim); }
-  .empty { color: var(--text-faint); cursor: default; }
-  @media (prefers-reduced-motion: reduce) { .modal { animation: none; } }
+    dialog {
+        width: min(560px, calc(100vw - 32px));
+        margin: 12vh auto auto;
+        padding: 0;
+        border: 1.5px solid var(--line-strong);
+        border-radius: 14px;
+        background: var(--surface);
+        color: var(--ink);
+    }
+
+    dialog::backdrop {
+        background: rgba(10, 8, 10, 0.65);
+    }
+
+    input {
+        width: 100%;
+        height: 56px;
+        padding: 0 18px;
+        border: none;
+        border-bottom: 1px solid var(--line);
+        background: transparent;
+        color: var(--ink);
+        font: inherit;
+        font-size: 17px;
+    }
+
+    input:focus-visible {
+        outline: none;
+    }
+
+    ul {
+        list-style: none;
+        margin: 0;
+        padding: 6px;
+        max-height: 50vh;
+        overflow-y: auto;
+    }
+
+    button {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        width: 100%;
+        padding: 9px 12px;
+        border: none;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--ink);
+        font: inherit;
+        font-size: 15px;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    button.selected {
+        background: rgba(224, 72, 43, 0.16);
+    }
+
+    .page {
+        font-weight: 600;
+    }
+
+    .heading {
+        color: var(--muted);
+    }
+
+    .empty {
+        padding: 9px 12px;
+        color: var(--muted);
+        font-size: 15px;
+    }
 </style>
