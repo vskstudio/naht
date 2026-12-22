@@ -7,6 +7,9 @@ desc: "Ce qu'est Naht, la couture qu'il entretient entre le disque et Studio, et
 
 <script>
   import Callout from '../../lib/docs/Callout.svelte'
+  import SeamMap from '../../lib/docs/blocks/SeamMap.svelte'
+  import Cards from '../../lib/docs/blocks/Cards.svelte'
+  import Card from '../../lib/docs/blocks/Card.svelte'
 </script>
 
 **Naht** (mot allemand pour *couture* / *suture*) est un outil Rust de synchronisation de système de
@@ -28,6 +31,30 @@ collaborateurs). La plupart des outils choisissent l'un comme source de vérité
 l'autre. Naht les traite comme des **pairs symétriques** cousus le long d'une couture : les
 modifications circulent dans le sens où elles ont été faites, et la couture tient même quand les deux
 côtés bougent en même temps.
+
+<SeamMap
+  disk="Sur le disque"
+  studio="Dans Studio"
+  rows={[
+    [0, "src/", "ModuleScript", "src"],
+    [1, "init.luau", "", "src.Source"],
+    [1, "Util.luau", "ModuleScript", "Util"],
+    [1, "Network/", "Folder", "Network"],
+    [2, "Remote.luau", "ModuleScript", "Remote"],
+    [1, "Main.server.luau", "Script", "Main"],
+  ]}
+/>
+
+Chaque point de couture relie un fichier et une instance. Modifie un bout, l'autre suit :
+
+```console
+$ naht init demo
+Initialized Naht project 'demo' at /home/you/demo
+$ cd demo
+$ naht serve
+naht created the token at /home/you/demo/.naht/token: run `naht token` to print it for the Studio plugin
+naht serving /home/you/demo on http://127.0.0.1:34872
+```
 
 <Callout type="note">
 
@@ -57,11 +84,12 @@ chaque décision est prise par rapport à elle.
 
 ## Comment la documentation est organisée
 
-- **Premiers pas** : installe Naht et obtiens une synchronisation aller-retour confirmée.
-- **Concepts fondamentaux** : le modèle mental : la couture, la base persistée, le moteur de synchronisation, les conflits.
-- **Configuration** : la correspondance fichier→instance, `naht.toml`, et la migration depuis Rojo.
-- **Référence** : la CLI exhaustive, le protocole localhost et les limites de l'API Studio.
-- **Projet** : le dépannage de la couture quand quelque chose tourne mal.
+<Cards>
+  <Card href="#/docs/quickstart" title="Premiers pas">Installe Naht et obtiens une synchro aller-retour confirmée.</Card>
+  <Card href="#/docs/core-concepts" title="Concepts fondamentaux">La couture, la base persistée, le moteur de synchro, les conflits.</Card>
+  <Card href="#/docs/file-mapping" title="Configuration">La correspondance fichier vers instance, naht.toml et la migration depuis Rojo.</Card>
+  <Card href="#/docs/cli" title="Référence">La CLI complète, le protocole localhost et les limites de l'API Studio.</Card>
+</Cards>
 
 Nouveau ici ? Va directement au [Démarrage rapide](#/docs/quickstart) pour passer de zéro à une synchronisation
 bidirectionnelle confirmée en cinq minutes.

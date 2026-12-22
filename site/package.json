@@ -21,6 +21,7 @@
         "@types/bun": "^1.5.0",
         "github-slugger": "2.0.0",
         "mdsvex": "^0.12.7",
+        "prismjs": "1.30.0",
         "rehype-slug": "^6.0.0",
         "svelte": "^5.63.0",
         "svelte-check": "^4.8.1",

@@ -7,6 +7,9 @@ desc: "Un changement tracé de bout en bout dans les deux sens, plus la mécaniq
 
 <script>
   import Callout from '../../lib/docs/Callout.svelte'
+  import Steps from '../../lib/docs/blocks/Steps.svelte'
+  import Step from '../../lib/docs/blocks/Step.svelte'
+  import Exchange from '../../lib/docs/blocks/Exchange.svelte'
 </script>
 
 Cette page trace un changement de bout en bout, dans les deux sens, et explique la mécanique de
@@ -16,19 +19,59 @@ changent, voir les [Conflits](#/docs/conflicts).
 
 ## Système de fichiers → Studio
 
-1. Le **watcher** (`notify-debouncer-full`) détecte un fichier sauvegardé et le transmet au VFS.
-2. Le **middleware** transforme le fichier en `Snapshot` (classe + propriétés + contenu).
-3. Le **reconciler** compare le snapshot à la base persistée et produit un **patch**.
-4. Le patch est **mis en file**. Le prochain long-poll du plugin (`GET /patches`) le récupère.
-5. Le plugin l'applique au DataModel et l'**acquitte** (`POST /ack`) ; ce n'est qu'alors que le daemon
-   fait avancer la base.
+<Steps>
+<Step title="Le watcher voit l'enregistrement">
+
+`notify-debouncer-full` détecte le fichier enregistré et le transmet au VFS.
+
+</Step>
+<Step title="Le middleware construit un snapshot">
+
+Le fichier devient un `Snapshot` : classe, propriétés et contenu.
+
+</Step>
+<Step title="Le reconciler émet un patch">
+
+Le snapshot est comparé à la base persistée, ce qui donne un **patch** numéroté.
+
+</Step>
+<Step title="Le plugin le récupère">
+
+Le patch est mis en file. Le prochain long-poll du plugin (`GET /patches`) le renvoie.
+
+</Step>
+<Step title="Appliqué, puis acquitté">
+
+Le plugin l'applique au DataModel et l'**acquitte** (`POST /ack`). Ce n'est qu'alors que le démon fait
+avancer la base.
+
+</Step>
+</Steps>
 
 ## Studio → Système de fichiers
 
-1. Le plugin détecte un changement du DataModel et l'envoie au daemon via **POST** (`POST /changes`).
-2. Le middleware retransforme le changement d'instance en contenu de fichier.
-3. Le reconciler compare à la base persistée.
-4. Le daemon **écrit le fichier** (ou lève un conflit). En cas de succès, il fait avancer la base.
+<Steps>
+<Step title="Le plugin envoie la modification">
+
+Le plugin détecte un changement du DataModel et l'envoie (`POST /changes`).
+
+</Step>
+<Step title="Le middleware en refait un fichier">
+
+Le changement d'instance redevient du contenu de fichier.
+
+</Step>
+<Step title="Le reconciler consulte la base">
+
+Le changement est comparé à la même base persistée.
+
+</Step>
+<Step title="Le fichier est écrit">
+
+Le démon écrit le fichier, ou lève un conflit. En cas de succès, il fait avancer la base.
+
+</Step>
+</Steps>
 
 Comme les deux sens comparent à la *même* base, le moteur est réellement symétrique, et aucun côté n'est
 privilégié.
@@ -40,6 +83,46 @@ client WebSocket. Le plugin doit donc **initier** chaque échange. Naht utilise 
 `GET /patches` est maintenu ouvert par le daemon jusqu'à ce qu'un changement soit prêt ou qu'un timeout
 expire, puis renvoie immédiatement. Le daemon ne peut jamais pousser spontanément. Il ne peut que
 répondre à un poll. Le même schéma anime le [canal blob](#/docs/terrain-assets) de terrain séparé.
+
+## Un aller-retour
+
+<Exchange
+  left="Plugin Studio"
+  right="naht serve"
+  messages={[
+    ["left", "GET /info", "handshake : version de protocole et id de session"],
+    ["left", "GET /patches?cursor=0&session=…", "gardée ouverte jusqu'à ce qu'un changement arrive"],
+    ["right", "PatchBatch { cursor: 1, patches }", "src/Hello.luau a changé sur le disque"],
+    ["left", "POST /ack?session=…  { seqs: [1] }", "appliqué dans Studio, la base avance"],
+    ["left", "POST /changes  { changes }", "une modification faite dans Studio, écrite sur le disque"],
+  ]}
+/>
+
+Sur le fil, chaque corps est du **MessagePack** à champs nommés. Décodé, le lot que reçoit le plugin
+ressemble à ceci :
+
+```json title="GET /patches (décodé)"
+{
+  "cursor": 1,
+  "patches": [
+    {
+      "seq": 1,
+      "path": "src/Hello.luau",
+      "class": "ModuleScript",
+      "direction": "ToStudio",
+      "kind": "Update",
+      "content": "local Hello = {}\n\nreturn Hello\n"
+    }
+  ]
+}
+```
+
+`kind` vaut `Create`, `Update`, `Delete` ou `Conflict`. Le plugin répond avec les numéros de séquence
+qu'il a réellement appliqués :
+
+```json title="POST /ack (décodé)"
+{ "seqs": [1] }
+```
 
 ## Ack-gating : pourquoi un patch n'est pas « fini » dès qu'il est envoyé
 

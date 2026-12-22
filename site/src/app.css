@@ -18,6 +18,10 @@
     --paper-soft: #4a4246;
     --paper-rule: #d8cfc0;
     --paper-control: #8a8079;
+    --code-keyword: #ff8a6e;
+    --code-string: #d9c59b;
+    --code-number: #f2b880;
+    --code-key: #c9bfd6;
     --sans: "Bricolage Grotesque Variable", system-ui, sans-serif;
     --serif: "Newsreader", Georgia, serif;
     --mono: "IBM Plex Mono", ui-monospace, monospace;

@@ -44,9 +44,10 @@ avec `naht package-plugin --src plugin/src --output naht-plugin.rbxmx`.)
 
 ## 3. Créer un projet
 
-```sh
-naht init demo
-cd demo
+```console
+$ naht init demo
+Initialized Naht project 'demo' at /home/you/demo
+$ cd demo
 ```
 
 Cela génère `src/Hello.luau`, un `naht.toml` minimal, et un `.gitignore` qui exclut le répertoire
@@ -56,15 +57,36 @@ d'état interne `.naht/` de Naht. Tu migres depuis Rojo plutôt ? `naht init --f
 
 ## 4. Démarrer le démon
 
-```sh
-naht serve          # ajoute -v pour les logs de debug, --port pour remplacer le 34872 par défaut
+```console
+# ajoute -v pour les logs de debug, --port pour remplacer le 34872 par défaut
+$ naht serve
+naht created the token at /home/you/demo/.naht/token: run `naht token` to print it for the Studio plugin
+naht serving /home/you/demo on http://127.0.0.1:34872
 ```
 
-Il sert le projet via `http://localhost:34872` et surveille les changements du système de fichiers.
+Il sert le projet sur l'adresse de bouclage seulement et surveille les changements du système de
+fichiers. Le premier lancement crée le **jeton du projet** dans `.naht/token` : 64 chiffres hexadécimaux
+lisibles par ton seul compte.
 
 ## 5. Connecter Studio
 
-Clique sur **Naht Sync** dans la barre d'outils. Le widget de statut parcourt `Connecting →
+Le démon ne répond au plugin qu'une fois le jeton présenté. Affiche-le dans un second terminal :
+
+```console
+$ naht token
+```
+
+Colle la valeur dans le champ **project token** du plugin et appuie sur Entrée. Studio la garde pour ce
+projet : tu ne le fais qu'une fois par projet et par machine.
+
+<Callout type="warning" title="Jeton refusé ?">
+
+Le plugin dit *the daemon rejected the token* quand la valeur ne correspond pas à `.naht/token`. Relance
+`naht token` et colle la nouvelle valeur. Le jeton ne quitte jamais ta machine.
+
+</Callout>
+
+Clique ensuite sur **Naht Sync** dans la barre d'outils. Le widget de statut parcourt `Connecting →
 Connected`, et le source de ton projet apparaît sous `ServerStorage/Naht`.
 
 <Callout type="note">
@@ -77,7 +99,19 @@ non-correspondance est rejetée lors du handshake.
 
 ## 6. Modifier des deux côtés
 
-**Disque → Studio.** Modifie `src/Hello.luau` sur le disque et enregistre. Le changement apparaît dans
+**Disque → Studio.** Modifie `src/Hello.luau` sur le disque et enregistre.
+
+```lua title="src/Hello.luau"
+local Hello = {}
+
+function Hello.greet(name: string): string
+    return `Hello, {name}!`
+end
+
+return Hello
+```
+
+Le changement apparaît dans
 le `ModuleScript` correspondant dans Studio en un instant.
 
 **Studio → disque.** Modifie le source de ce `ModuleScript` dans Studio. Le fichier sur le disque se
@@ -92,10 +126,13 @@ modifications ne peuvent pas être fusionnées automatiquement, Naht n'écrase *
 copies. À la place, il écrit des marqueurs de conflit façon git dans le fichier, **gèle** ce chemin,
 et affiche `Conflict` dans le widget de statut du plugin.
 
-```sh
-naht status                 # liste le(s) chemin(s) gelé(s)
+```console
+$ naht status
+1 conflicted path(s):
+  src/Hello.luau
 # édite le fichier, retire les marqueurs de conflit, garde le contenu que tu veux
-naht resolve src/Hello.luau # lève le gel ; refuse tant que des marqueurs restent
+$ naht resolve src/Hello.luau
+resolved src/Hello.luau, daemon re-synced
 ```
 
 La synchronisation reprend pour ce chemin une fois qu'il est résolu. Le mécanisme complet est dans

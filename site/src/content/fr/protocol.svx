@@ -7,6 +7,7 @@ desc: "Le protocole HTTP + MessagePack sur localhost : endpoints, la garde du ha
 
 <script>
   import Callout from '../../lib/docs/Callout.svelte'
+  import Exchange from '../../lib/docs/blocks/Exchange.svelte'
 </script>
 
 Le daemon et le plugin Studio parlent **HTTP sur `localhost`**, avec des corps encodés en **MessagePack**.
@@ -27,6 +28,19 @@ il a besoin de HTTP/2, que `HttpService` ne supporte pas.
 | `POST /blobs` | Changements de blob Studio → daemon (voxels de terrain). |
 | `POST /ack` | Le plugin confirme, par numéro de séquence, quels patches il a réellement appliqués. Gate l'avancée de la base. Exige le paramètre de requête `session`. |
 | `GET /heartbeat` | Ping de vivacité ; pilote l'état de connexion explicite. |
+
+Chaque requête du plugin porte les trois mêmes en-têtes. En HTTP, corps MessagePack décodé :
+
+```http title="POST /changes"
+POST /changes HTTP/1.1
+Host: 127.0.0.1:34872
+x-naht-client: plugin
+x-naht-place-id: 0
+x-naht-token: <64 chiffres hex de naht token>
+Content-Type: application/msgpack
+
+{"changes": [{"Upsert": {"path": "src/Hello.luau", "class": "ModuleScript", "content": "return {}\n"}}]}
+```
 
 ## Contrôle d'accès
 
@@ -53,7 +67,13 @@ Les écritures sont aussi contrôlées. `POST /changes` prend une map MessagePac
 changement vaut `{Upsert: {path, class, content}}` ou `{Delete: {path}}`. Il n'accepte que des chemins visibles
 qui correspondent à un script Studio. Si un changement du lot est refusé, le lot entier l'est : le daemon répond
 `400` avec un corps JSON `{"refused_paths": [...]}` qui liste chaque chemin refusé dans l'ordre du lot, et rien
-du lot n'est écrit. Un lot dont tous les changements sont acceptés reçoit `200` avec un corps vide, et un chemin
+du lot n'est écrit.
+
+```json title="400 Bad Request"
+{ "refused_paths": ["src/.Secret.luau"] }
+```
+
+Un lot dont tous les changements sont acceptés reçoit `200` avec un corps vide, et un chemin
 qui passe par un lien symbolique est refusé. Un corps mal formé reçoit `400`. Si les changements valides ne peuvent pas être appliqués, le lot reçoit
 `500` et le miroir Studio du daemon est restauré dans l'état qu'il avait avant le lot. `POST /blobs` n'accepte
 que `Terrain.terrain` à la racine du projet. Un lot qui nomme un autre chemin est refusé en entier : le daemon
@@ -67,8 +87,35 @@ Par défaut, le daemon sert au plus 64 connexions authentifiées à la fois (`[l
 
 ## Le handshake (`GET /info`)
 
+<Exchange
+  left="Plugin Studio"
+  right="naht serve"
+  messages={[
+    ["left", "GET /info?nonce=…", "pas encore de jeton : le démon doit prouver qu'il le détient"],
+    ["right", "ServerInfo { proof, session_id, … }", "le plugin vérifie la preuve avant d'envoyer le jeton"],
+    ["left", "GET /info?nonce=…  + x-naht-token", "un nouveau nonce, avec le jeton : le démon refait le diff"],
+    ["left", "GET /patches?cursor=0&session=…", "le long-poll démarre"],
+  ]}
+/>
+
 Le handshake retourne un `ServerInfo` portant la **version de protocole**, la version du serveur, le nom du
 projet, un id de session, et l'optionnel `serve_place_id`. Deux gardes vivent ici :
+
+```json title="GET /info (décodé)"
+{
+  "protocol_version": 5,
+  "server_version": "0.5.0",
+  "project_name": "demo",
+  "project_id": "9f2c41d07ab85e3361c0f4be2d1a7c58",
+  "token_required": true,
+  "session_id": "1884f3c2a9b07e10",
+  "daemon_id": "4e7d0c93b1f25a68e0c7a2d4f91b3e65",
+  "serve_place_id": null,
+  "conflicted": [],
+  "terrain_sync": false,
+  "limits": { "terrain_voxels": 1048576 }
+}
+```
 
 - **Version gate** : un décalage de version de protocole est signalé au lieu de synchroniser contre un pair
   incompatible. Mets à jour la CLI et le plugin ensemble. Voir [Installation](#/docs/installation).

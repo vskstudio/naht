@@ -7,6 +7,9 @@ desc: "A change traced end to end in both directions, plus the long-poll, ack-ga
 
 <script>
   import Callout from '../../lib/docs/Callout.svelte'
+  import Steps from '../../lib/docs/blocks/Steps.svelte'
+  import Step from '../../lib/docs/blocks/Step.svelte'
+  import Exchange from '../../lib/docs/blocks/Exchange.svelte'
 </script>
 
 This page traces a change end to end, in both directions, and explains the resilience machinery that
@@ -16,19 +19,59 @@ keeps the seam alive across crashes and reconnects. For the component breakdown,
 
 ## Filesystem → Studio
 
-1. The **watcher** (`notify-debouncer-full`) detects a saved file and hands it to the VFS.
-2. **Middleware** turns the file into a `Snapshot` (class + properties + content).
-3. The **reconciler** diffs the snapshot against the persisted base and produces a **patch**.
-4. The patch is **queued**. The plugin's next long-poll (`GET /patches`) picks it up.
-5. The plugin applies it to the DataModel and **acks** it (`POST /ack`); only then does the daemon
-   advance the base.
+<Steps>
+<Step title="The watcher sees the save">
+
+`notify-debouncer-full` detects the saved file and hands it to the VFS.
+
+</Step>
+<Step title="Middleware builds a snapshot">
+
+The file becomes a `Snapshot`: class, properties and content.
+
+</Step>
+<Step title="The reconciler emits a patch">
+
+The snapshot is diffed against the persisted base, which yields a numbered **patch**.
+
+</Step>
+<Step title="The plugin picks it up">
+
+The patch is queued. The plugin's next long-poll (`GET /patches`) returns it.
+
+</Step>
+<Step title="Applied, then acked">
+
+The plugin applies it to the DataModel and **acks** it (`POST /ack`). Only then does the daemon
+advance the base.
+
+</Step>
+</Steps>
 
 ## Studio → Filesystem
 
-1. The plugin detects a DataModel change and **POSTs** it to the daemon (`POST /changes`).
-2. Middleware turns the instance change back into file content.
-3. The reconciler diffs against the persisted base.
-4. The daemon **writes the file** (or raises a conflict). On success it advances the base.
+<Steps>
+<Step title="The plugin posts the edit">
+
+The plugin detects a DataModel change and sends it (`POST /changes`).
+
+</Step>
+<Step title="Middleware writes it back as a file">
+
+The instance change is turned back into file content.
+
+</Step>
+<Step title="The reconciler checks the base">
+
+The change is diffed against the same persisted base.
+
+</Step>
+<Step title="The file is written">
+
+The daemon writes the file, or raises a conflict. On success it advances the base.
+
+</Step>
+</Steps>
 
 Because both directions diff against the *same* base, the engine is genuinely symmetric, and neither side
 is privileged.
@@ -40,6 +83,46 @@ client. So the plugin must **initiate** every exchange. Naht uses **long-polling
 held open by the daemon until a change is ready or a timeout elapses, then returns immediately. The
 daemon can never spontaneously push. It can only answer a poll. The same pattern drives the separate
 terrain [blob channel](#/docs/terrain-assets).
+
+## One round trip
+
+<Exchange
+  left="Studio plugin"
+  right="naht serve"
+  messages={[
+    ["left", "GET /info", "handshake: protocol version and session id"],
+    ["left", "GET /patches?cursor=0&session=…", "held open until a change is queued"],
+    ["right", "PatchBatch { cursor: 1, patches }", "src/Hello.luau changed on disk"],
+    ["left", "POST /ack?session=…  { seqs: [1] }", "applied in Studio, the base advances"],
+    ["left", "POST /changes  { changes }", "an edit made in Studio, written to disk"],
+  ]}
+/>
+
+On the wire every body is **MessagePack** with named fields. Decoded, the batch the plugin receives
+looks like this:
+
+```json title="GET /patches (decoded)"
+{
+  "cursor": 1,
+  "patches": [
+    {
+      "seq": 1,
+      "path": "src/Hello.luau",
+      "class": "ModuleScript",
+      "direction": "ToStudio",
+      "kind": "Update",
+      "content": "local Hello = {}\n\nreturn Hello\n"
+    }
+  ]
+}
+```
+
+`kind` is one of `Create`, `Update`, `Delete` or `Conflict`. The plugin answers with the sequence
+numbers it actually applied:
+
+```json title="POST /ack (decoded)"
+{ "seqs": [1] }
+```
 
 ## Ack-gating: why a patch isn't "done" when it's sent
 

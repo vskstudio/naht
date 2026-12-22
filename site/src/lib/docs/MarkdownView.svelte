@@ -245,18 +245,72 @@
         font: inherit;
     }
 
+    .prose :global(.sheet-file) {
+        color: var(--ink);
+        font-weight: 500;
+    }
+
+    .prose :global(.sheet-file + .sheet-lang) {
+        color: var(--faint);
+    }
+
+    .prose :global(.sheet-lang) {
+        color: var(--muted);
+    }
+
+    .prose :global(.sheet.terminal) {
+        background: var(--bg);
+    }
+
+    .prose :global(.sheet.terminal .sheet-tab) {
+        background: var(--bg);
+    }
+
+    .prose :global(.sheet.terminal pre) {
+        color: var(--ink);
+    }
+
+    .prose :global(.prompt) {
+        color: var(--thread);
+        font-weight: 500;
+        user-select: none;
+    }
+
+    .prose :global(.output) {
+        color: var(--muted);
+    }
+
     .prose :global(.token.comment) {
         color: var(--faint);
+        font-style: italic;
     }
 
     .prose :global(.token.keyword),
     .prose :global(.token.boolean),
-    .prose :global(.token.number) {
-        color: var(--conflict-ink);
+    .prose :global(.token.method) {
+        color: var(--code-keyword);
     }
 
-    .prose :global(.token.string) {
-        color: var(--wash-ink);
+    .prose :global(.token.string),
+    .prose :global(.token.header-value) {
+        color: var(--code-string);
+    }
+
+    .prose :global(.token.number) {
+        color: var(--code-number);
+    }
+
+    .prose :global(.token.function),
+    .prose :global(.token.table) {
+        color: var(--ink);
+        font-weight: 500;
+    }
+
+    .prose :global(.token.key),
+    .prose :global(.token.property),
+    .prose :global(.token.header-name),
+    .prose :global(.token.parameter) {
+        color: var(--code-key);
     }
 
     .prose :global(.token.punctuation),

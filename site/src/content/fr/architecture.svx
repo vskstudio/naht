@@ -7,6 +7,7 @@ desc: "La conception système de référence : composants, flux de données, la 
 
 <script>
   import Callout from '../../lib/docs/Callout.svelte'
+  import Flow from '../../lib/docs/blocks/Flow.svelte'
 </script>
 
 Voici la conception de référence.
@@ -37,6 +38,19 @@ Elles viennent de l'API plugin de Roblox Studio et façonnent chaque décision :
 ## Composants
 
 Un workspace Cargo plus un plugin Luau écrit à la main.
+
+```text title="dépôt"
+naht/
+├── crates/
+│   ├── naht-core/     le cerveau : mapper, reconciler, merge, state, protocol
+│   │   └── src/
+│   └── naht/          la CLI et le démon : server, session, watcher, token
+│       └── src/
+├── plugin/
+│   └── src/           Luau : Client, Connection, Apply, MessagePack, Hmac
+├── docs/
+└── scripts/
+```
 
 ### `naht-core` (bibliothèque) : le cerveau, zéro I/O réseau
 
@@ -74,6 +88,15 @@ Toutes les erreurs de `naht-core` sont typées avec `thiserror`. Pas d'`unwrap()
   le plugin est fin, moins il y a de bugs : c'est exactement là où Rojo/Argon se sont trompés.
 
 ## Flux de données
+
+<Flow
+  nodes={[
+    { title: "Tes fichiers", tone: "paper", items: ["src/**/*.luau", "naht.toml", "git, éditeur, CI"] },
+    { title: "naht serve", tone: "surface", items: ["watcher", "naht-core", ".naht/state.db"] },
+    { title: "Roblox Studio", tone: "studio", items: ["plugin Naht", "DataModel", "ServerStorage/Naht"] },
+  ]}
+  links={["événements fs, écritures", "HTTP 127.0.0.1, MessagePack"]}
+/>
 
 Voir le [Moteur de synchro](#/docs/sync-engine) pour le déroulé pas à pas dans les deux directions. En bref :
 les deux directions comparent à la **même base persistée**, donc aucun côté n'est privilégié, et un

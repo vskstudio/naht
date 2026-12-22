@@ -7,6 +7,7 @@ desc: "Les cinq idées (les pairs, la base persistée, les snapshots, la convent
 
 <script>
   import Callout from '../../lib/docs/Callout.svelte'
+  import SeamMap from '../../lib/docs/blocks/SeamMap.svelte'
 </script>
 
 Cinq idées expliquent presque tout ce que fait Naht. Garde-les en tête et le reste de la documentation
@@ -44,6 +45,36 @@ changé quoi*. Impossible avec seulement les deux versions actuelles.
 
 </Callout>
 
+Voici le cas propre. Le disque a changé la première ligne, Studio la dernière, et la base montre
+qu'aucun des deux n'a touché la ligne de l'autre :
+
+```lua title="base (.naht/state.db)"
+local a = 1
+local b = 2
+local c = 3
+```
+
+```lua title="src/Values.luau (disque)"
+local a = 10
+local b = 2
+local c = 3
+```
+
+```lua title="Values (Studio)"
+local a = 1
+local b = 2
+local c = 30
+```
+
+```lua title="fusion, écrite des deux côtés"
+local a = 10
+local b = 2
+local c = 30
+```
+
+Si les deux côtés avaient modifié `local a`, les éditions se chevaucheraient : Naht écrit des
+marqueurs de conflit `FS` et `Studio` dans le fichier et gèle le chemin. Voir [Conflits](#/docs/conflicts).
+
 ## 3. Snapshots et réconciliation
 
 Un **snapshot** est la représentation neutre d'une instance dans Naht : classe, propriétés et contenu,
@@ -58,7 +89,21 @@ mémoire : pas de disque, pas de réseau.
 La correspondance entre les fichiers et l'arbre d'instances Roblox est **d'abord conventionnelle**.
 `foo.luau` est un `ModuleScript`, `foo.server.luau` est un `Script`, un répertoire est un `Folder`, et
 un `init.luau` fait *devenir* son répertoire une instance. Tu n'écris de la configuration que pour les
-exceptions. Voir [Correspondance des fichiers](#/docs/file-mapping).
+exceptions.
+
+<SeamMap
+  disk="Fichier"
+  studio="Instance"
+  rows={[
+    [0, "Shop.luau", "ModuleScript", "Shop"],
+    [0, "Game.server.luau", "Script", "Game"],
+    [0, "Camera.client.luau", "LocalScript", "Camera"],
+    [0, "Assets/", "Folder", "Assets"],
+    [0, "Inventory/init.luau", "ModuleScript", "Inventory"],
+  ]}
+/>
+
+Le tableau complet est dans [Correspondance des fichiers](#/docs/file-mapping).
 
 ## 5. Jamais destructeur
 

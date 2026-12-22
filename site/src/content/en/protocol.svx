@@ -7,6 +7,7 @@ desc: "The localhost HTTP + MessagePack protocol: endpoints, the handshake guard
 
 <script>
   import Callout from '../../lib/docs/Callout.svelte'
+  import Exchange from '../../lib/docs/blocks/Exchange.svelte'
 </script>
 
 The daemon and the Studio plugin speak **HTTP on `localhost`**, with bodies encoded as **MessagePack**.
@@ -27,6 +28,20 @@ it needs HTTP/2, which `HttpService` does not support.
 | `POST /blobs` | Studio → daemon blob changes (terrain voxels). |
 | `POST /ack` | The plugin confirms, by sequence number, which patches it actually applied. Gates the base advance. Needs the `session` query parameter. |
 | `GET /heartbeat` | Liveness ping; drives the explicit connection state. |
+
+Every request the plugin sends carries the same three headers. Shown as HTTP, with the MessagePack body
+decoded:
+
+```http title="POST /changes"
+POST /changes HTTP/1.1
+Host: 127.0.0.1:34872
+x-naht-client: plugin
+x-naht-place-id: 0
+x-naht-token: <64 hex digits from naht token>
+Content-Type: application/msgpack
+
+{"changes": [{"Upsert": {"path": "src/Hello.luau", "class": "ModuleScript", "content": "return {}\n"}}]}
+```
 
 ## Access control
 
@@ -53,7 +68,13 @@ Writes are checked against what they may touch. `POST /changes` takes a MessageP
 where each change is `{Upsert: {path, class, content}}` or `{Delete: {path}}`. It accepts only visible paths
 that map to a Studio script. A batch with any refused change is refused whole: the daemon answers `400` with a
 JSON body `{"refused_paths": [...]}` listing every refused path in batch order, and nothing in the batch is
-written. A batch with every change accepted is answered `200` with an empty body, and a path through a symlink
+written.
+
+```json title="400 Bad Request"
+{ "refused_paths": ["src/.Secret.luau"] }
+```
+
+A batch with every change accepted is answered `200` with an empty body, and a path through a symlink
 is refused. A malformed body is `400`. If the valid
 changes cannot be applied, the batch is answered `500` and the daemon's Studio mirror is restored to its state
 before the batch. `POST /blobs` accepts only `Terrain.terrain` at the project root. A batch naming any other path
@@ -67,8 +88,35 @@ of the body, which is answered `408` when it stalls, and a body that ends early 
 
 ## The handshake (`GET /info`)
 
+<Exchange
+  left="Studio plugin"
+  right="naht serve"
+  messages={[
+    ["left", "GET /info?nonce=…", "no token yet: the daemon must prove it holds it"],
+    ["right", "ServerInfo { proof, session_id, … }", "the plugin checks the proof before sending the token"],
+    ["left", "GET /info?nonce=…  + x-naht-token", "a fresh nonce, now with the token: the daemon re-diffs"],
+    ["left", "GET /patches?cursor=0&session=…", "the long-poll starts"],
+  ]}
+/>
+
 The handshake returns a `ServerInfo` carrying the **protocol version**, the server version, the project
 name, a session id, and the optional `serve_place_id`. Two guards live here:
+
+```json title="GET /info (decoded)"
+{
+  "protocol_version": 5,
+  "server_version": "0.5.0",
+  "project_name": "demo",
+  "project_id": "9f2c41d07ab85e3361c0f4be2d1a7c58",
+  "token_required": true,
+  "session_id": "1884f3c2a9b07e10",
+  "daemon_id": "4e7d0c93b1f25a68e0c7a2d4f91b3e65",
+  "serve_place_id": null,
+  "conflicted": [],
+  "terrain_sync": false,
+  "limits": { "terrain_voxels": 1048576 }
+}
+```
 
 - **Version gate**: a protocol-version mismatch is reported instead of syncing against an incompatible
   peer. Upgrade the CLI and plugin together. See [Installation](#/docs/installation).
