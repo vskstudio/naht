@@ -1,20 +1,17 @@
 # syntax=docker/dockerfile:1
-
-FROM oven/bun:1.4.4-alpine@sha256:4cf82f5686b196504fe119db3fcd9185b191f82ece82c40680e597228ec6070a AS build
+FROM oven/bun:1.5.0-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645 AS build
 WORKDIR /app
-
-COPY package.json bun.lock ./
+COPY package.json bun.lock bunfig.toml ./
 RUN bun install --frozen-lockfile
-
 COPY . .
-RUN bun run build
+RUN bun run build \
+    && find dist -type f \
+        \( -name '*.html' -o -name '*.css' -o -name '*.js' -o -name '*.mjs' \
+           -o -name '*.json' -o -name '*.svg' -o -name '*.xml' -o -name '*.txt' \
+           -o -name '*.webmanifest' \) \
+        -exec gzip -9 -k {} +
 
-RUN find dist -type f \
-      \( -name '*.html' -o -name '*.css' -o -name '*.js' -o -name '*.mjs' \
-         -o -name '*.json' -o -name '*.svg' -o -name '*.xml' -o -name '*.txt' \) \
-      -exec gzip -9 -k {} +
-
-FROM alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2 AS runtime
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS runtime
 RUN apk upgrade --no-cache
 WORKDIR /app
 COPY --from=build /app/dist /app/dist

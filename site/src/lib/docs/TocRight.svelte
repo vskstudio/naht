@@ -1,51 +1,102 @@
-<script>
-  import { onMount } from 'svelte'
-  import Icon from '../Icon.svelte'
-  export let toc = []
-  export let slug
-  export let locale = 'en'
-  let activeId = ''
+<script lang="ts">
+    import { t } from "../../i18n"
+    import { doc } from "../links"
+    import type { TocEntry } from "./toc"
 
-  let observer
-  function wire() {
-    observer?.disconnect()
-    const targets = toc.map((t) => document.getElementById(t.id)).filter(Boolean)
-    if (!targets.length) return
-    observer = new IntersectionObserver(
-      (entries) => { for (const e of entries) if (e.isIntersecting) activeId = e.target.id },
-      { rootMargin: '0px 0px -70% 0px', threshold: 0 },
-    )
-    targets.forEach((el) => observer.observe(el))
-  }
+    let { slug, toc }: { slug: string; toc: readonly TocEntry[] } = $props()
 
-  onMount(() => {
-    wire()
-    return () => observer?.disconnect()
-  })
+    let activeId = $state("")
 
-  // Re-wire when the toc changes (doc switched). queueMicrotask lets the new
-  // headings render before we query them.
-  $: toc, typeof document !== 'undefined' && queueMicrotask(() => {
-    activeId = ''
-    wire()
-  })
+    $effect(() => {
+        const targets = toc.flatMap((entry) => document.getElementById(entry.id) ?? [])
+        activeId = targets[0]?.id ?? ""
+        if (targets.length === 0) return
+        const observer = new IntersectionObserver(
+            (entries) => {
+                for (const entry of entries) if (entry.isIntersecting) activeId = entry.target.id
+            },
+            { rootMargin: "0px 0px -70% 0px" },
+        )
+        for (const target of targets) observer.observe(target)
+        return () => observer.disconnect()
+    })
 </script>
 
-{#if toc.length}
-  <nav class="toc">
-    <div class="toc-title"><Icon name="list" size={13} stroke={2.2} /> {locale === 'fr' ? 'Sur cette page' : 'On this page'}</div>
-    {#each toc as t}
-      <a class="toc-link" class:sub={t.level === 3} class:active={t.id === activeId} href={`#/docs/${slug}#${t.id}`}>{t.text}</a>
-    {/each}
-  </nav>
-{/if}
+<aside class="rail">
+    {#if toc.length > 0}
+        <nav aria-label={t.docs.onThisPage}>
+            <div class="title">{t.docs.onThisPage}</div>
+            {#each toc as entry (entry.id)}
+                <a
+                    href={doc(slug, entry.id)}
+                    class={{ sub: entry.level === 3 }}
+                    aria-current={entry.id === activeId ? "location" : undefined}
+                >
+                    <span class="mark"></span>{entry.text}
+                </a>
+            {/each}
+        </nav>
+    {/if}
+</aside>
 
 <style>
-  .toc { position: sticky; top: 76px; }
-  .toc-title { display: flex; align-items: center; gap: 7px; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint); margin-bottom: 12px; }
-  .toc-title :global(svg) { opacity: 0.6; }
-  .toc-link { display: block; padding: 3px 0; color: var(--text-dim); font-size: 0.85rem; border-left: 2px solid transparent; padding-left: 12px; }
-  .toc-link.sub { padding-left: 24px; }
-  .toc-link:hover { color: var(--text); }
-  .toc-link.active { color: var(--fs); border-left-color: var(--fs); }
+    .rail {
+        flex: 0 0 200px;
+        position: sticky;
+        top: 64px;
+        max-height: calc(100vh - 64px);
+        overflow-y: auto;
+        padding: 44px 0;
+        font-size: 14px;
+        line-height: 1.5;
+    }
+
+    .title {
+        font-weight: 700;
+        margin-bottom: 10px;
+    }
+
+    a {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 0 4px 24px;
+        color: var(--muted);
+    }
+
+    a.sub {
+        padding-left: 36px;
+    }
+
+    a:hover {
+        color: var(--ink);
+    }
+
+    .mark {
+        display: none;
+        flex: 0 0 auto;
+        width: 16px;
+        height: 2px;
+        background: var(--thread);
+    }
+
+    a[aria-current="location"] {
+        padding-left: 0;
+        color: var(--ink);
+        font-weight: 600;
+    }
+
+    a.sub[aria-current="location"] {
+        padding-left: 12px;
+    }
+
+    a[aria-current="location"] .mark {
+        display: block;
+    }
+
+    @media (max-width: 1180px) {
+        .rail {
+            display: none;
+        }
+    }
 </style>

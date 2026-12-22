@@ -1,78 +1,183 @@
-<script>
-  import logo from '../../assets/logo.png'
-  import Icon from '../Icon.svelte'
-  const REPO = 'https://github.com/vskstudio/naht'
-  export let onSearch = () => {}
-  export let onMenu = () => {}
-  export let menuOpen = false
+<script lang="ts">
+    import { t } from "../../i18n"
+    import Logo from "../brand/Logo.svelte"
+    import { REPOSITORY } from "../links"
+
+    let {
+        menuOpen,
+        onSearch,
+        onMenu,
+    }: { menuOpen: boolean; onSearch: () => void; onMenu: () => void } = $props()
 </script>
 
 <header class="topbar">
-  <button
-    class="hamburger"
-    on:click={onMenu}
-    aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-    aria-expanded={menuOpen}
-  >
-    <Icon name={menuOpen ? 'x' : 'menu'} size={20} />
-  </button>
-  <a class="brand" href="#/"><img src={logo} alt="" width="24" height="24" /> naht</a>
-  <span class="divider"></span>
-  <span class="crumb"><Icon name="file" size={14} /> Docs</span>
-  <button class="search" on:click={onSearch} aria-label="Search">
-    <Icon name="search" size={15} />
-    <span>Search</span><kbd>Ctrl K</kbd>
-  </button>
-  <nav>
-    <a href="#/"><Icon name="home" size={15} /> <span>Home</span></a>
-    <a href="#/docs/quickstart"><Icon name="file" size={15} /> <span>Docs</span></a>
-    <a href={REPO} target="_blank" rel="noreferrer"><Icon name="github" size={15} /> <span>GitHub</span></a>
-  </nav>
+    <div class="bar">
+        <button
+            type="button"
+            class="menu"
+            aria-label={menuOpen ? t.docs.closeMenu : t.docs.openMenu}
+            aria-expanded={menuOpen}
+            aria-controls="docs-sidebar"
+            onclick={onMenu}
+        >
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+                {#if menuOpen}
+                    <path
+                        d="M5 5l10 10M15 5L5 15"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                    />
+                {:else}
+                    <path
+                        d="M3 6h14M3 10h14M3 14h14"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                    />
+                {/if}
+            </svg>
+        </button>
+        <a class="home" href="#/" aria-label={t.nav.home}>
+            <Logo size={28} wordmark={23} />
+            <span class="label">{t.docs.label}</span>
+        </a>
+        <button type="button" class="search" onclick={onSearch}>
+            <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                aria-hidden="true"
+            >
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+            </svg>
+            <span class="search-text">{t.docs.search}</span>
+            <kbd class="mono">Ctrl K</kbd>
+        </button>
+        <a class="github" href={REPOSITORY} rel="noreferrer">{t.nav.github}</a>
+    </div>
 </header>
 
 <style>
-  .topbar {
-    position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 14px;
-    height: 56px; padding: 0 22px; border-bottom: 1px solid var(--border);
-    background: rgba(7, 8, 9, 0.72); backdrop-filter: blur(12px);
-  }
-  .hamburger {
-    display: none; align-items: center; justify-content: center;
-    width: 36px; height: 36px; background: none; border: 1px solid transparent;
-    border-radius: 7px; cursor: pointer; color: var(--text-dim); flex-shrink: 0;
-  }
-  .hamburger:hover { background: var(--bg-soft); border-color: var(--border); color: var(--text); }
-  .brand { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-weight: 700; color: var(--text); }
-  .brand img { display: block; }
-  .divider { width: 1px; height: 20px; background: var(--border); }
-  .crumb {
-    display: inline-flex; align-items: center; gap: 7px;
-    color: var(--text-dim); font-size: 0.9rem;
-  }
-  .crumb :global(svg) { opacity: 0.6; }
-  .search {
-    display: inline-flex; align-items: center; gap: 9px; margin-left: 10px;
-    color: var(--text-faint); background: var(--bg-soft); border: 1px solid var(--border);
-    border-radius: 8px; padding: 6px 12px; font-size: 0.85rem; cursor: pointer; transition: border-color 0.15s ease;
-  }
-  .search :global(svg) { opacity: 0.7; }
-  .search:hover { border-color: var(--border-strong); }
-  .search kbd { font-family: var(--mono); font-size: 0.72rem; border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; }
-  nav { margin-left: auto; display: flex; gap: 6px; }
-  nav a {
-    display: inline-flex; align-items: center; gap: 7px;
-    color: var(--text-dim); font-size: 0.9rem; padding: 6px 11px; border-radius: 8px;
-  }
-  nav a :global(svg) { opacity: 0.7; }
-  nav a:hover { color: var(--text); background: var(--bg-soft); }
-  @media (max-width: 720px) {
-    .topbar { gap: 10px; padding: 0 14px; }
-    .search span, .search kbd { display: none; }
-    .search { margin-left: auto; padding: 7px 9px; }
-    .crumb, .divider { display: none; }
-    .hamburger { display: inline-flex; }
-    nav { margin-left: 0; }
-    nav a span { display: none; }
-    nav a { padding: 6px 8px; }
-  }
+    .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        border-bottom: 1px solid var(--line);
+        background: var(--bg);
+    }
+
+    .bar {
+        padding: 0 32px;
+        height: 64px;
+        display: flex;
+        align-items: center;
+        gap: 32px;
+    }
+
+    .home {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex: 0 0 216px;
+    }
+
+    .home:hover {
+        text-decoration: none;
+    }
+
+    .label {
+        font-size: 15px;
+        color: var(--muted);
+        font-weight: 600;
+    }
+
+    .search {
+        flex: 0 1 420px;
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 40px;
+        padding: 0 14px;
+        border: 1.5px solid var(--line);
+        border-radius: 10px;
+        background: var(--surface);
+        color: var(--muted);
+        font: inherit;
+        font-size: 15px;
+        cursor: pointer;
+        transition: border-color 0.15s;
+    }
+
+    .search:hover {
+        border-color: var(--faint);
+    }
+
+    kbd {
+        margin-left: auto;
+        font-size: 12px;
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        padding: 0 6px;
+    }
+
+    .github {
+        font-size: 15px;
+        font-weight: 600;
+    }
+
+    .menu {
+        display: none;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        margin-left: -10px;
+        border: none;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--ink);
+        cursor: pointer;
+    }
+
+    @media (max-width: 960px) {
+        .bar {
+            gap: 16px;
+            padding: 0 20px;
+        }
+
+        .home {
+            flex: 0 0 auto;
+        }
+
+        .menu {
+            display: inline-flex;
+        }
+
+        .search {
+            flex: 0 0 auto;
+            margin: 0 0 0 auto;
+            width: 40px;
+            padding: 0;
+            justify-content: center;
+        }
+
+        .search-text,
+        kbd {
+            display: none;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .label,
+        .github {
+            display: none;
+        }
+    }
 </style>

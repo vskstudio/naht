@@ -1,13 +1,14 @@
 {
-  "name": "Naht",
-  "short_name": "Naht",
-  "description": "The seam between your filesystem and Roblox Studio: bidirectional, conflict-safe, never-destructive sync.",
-  "start_url": "/",
-  "display": "standalone",
-  "background_color": "#070809",
-  "theme_color": "#070809",
-  "icons": [
-    { "src": "/favicon.png", "sizes": "64x64", "type": "image/png" },
-    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
-  ]
+    "name": "Naht",
+    "short_name": "Naht",
+    "description": "Two-way sync between your files and Roblox Studio.",
+    "start_url": "/",
+    "display": "standalone",
+    "background_color": "#141114",
+    "theme_color": "#141114",
+    "icons": [
+        { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" },
+        { "src": "/favicon.png", "sizes": "64x64", "type": "image/png" },
+        { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+    ]
 }

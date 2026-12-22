@@ -7,6 +7,7 @@ desc: "The authoritative system design: components, data flow, the SQLite base, 
 
 <script>
   import Callout from '../../lib/docs/Callout.svelte'
+  import Flow from '../../lib/docs/blocks/Flow.svelte'
 </script>
 
 This is the authoritative design.
@@ -37,6 +38,19 @@ These come from the Roblox Studio plugin API and shape every decision:
 ## Components
 
 A Cargo workspace plus a hand-written Luau plugin.
+
+```text title="repository"
+naht/
+├── crates/
+│   ├── naht-core/     the brain: mapper, reconciler, merge, state, protocol
+│   │   └── src/
+│   └── naht/          the CLI and the daemon: server, session, watcher, token
+│       └── src/
+├── plugin/
+│   └── src/           Luau: Client, Connection, Apply, MessagePack, Hmac
+├── docs/
+└── scripts/
+```
 
 ### `naht-core` (library): the brain, zero network I/O
 
@@ -74,6 +88,15 @@ All `naht-core` errors are typed with `thiserror`. No `unwrap()`/`expect()` on f
   thinner the plugin, the fewer the bugs: this is exactly where Rojo/Argon went wrong.
 
 ## Data flow
+
+<Flow
+  nodes={[
+    { title: "Your files", tone: "paper", items: ["src/**/*.luau", "naht.toml", "git, editor, CI"] },
+    { title: "naht serve", tone: "surface", items: ["watcher", "naht-core", ".naht/state.db"] },
+    { title: "Roblox Studio", tone: "studio", items: ["Naht plugin", "DataModel", "ServerStorage/Naht"] },
+  ]}
+  links={["fs events, writes", "HTTP 127.0.0.1, MessagePack"]}
+/>
 
 See the [Sync engine](#/docs/sync-engine) for the step-by-step trace in both directions. In short:
 both directions diff against the **same persisted base**, so neither side is privileged, and a

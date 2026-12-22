@@ -12,14 +12,14 @@
 # There is intentionally no auto-deploy / webhook / CI push.
 
 services:
-  naht_build:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    image: naht-build:latest
-    container_name: naht_build
-    # Disposable: wipe the target and copy the freshly built dist onto the host,
-    # then stop. `-a` preserves the pre-compressed .gz alongside each asset.
-    command: sh -c "rm -rf /out/* && cp -a /app/dist/. /out/"
-    volumes:
-      - ./dist:/out
+    naht_build:
+        build:
+            context: .
+            dockerfile: Dockerfile
+        image: naht-build:latest
+        container_name: naht_build
+        # Disposable: wipe the target and copy the freshly built dist onto the host,
+        # then stop. `-a` preserves the pre-compressed .gz alongside each asset.
+        command: sh -c "rm -rf /out/* && cp -a /app/dist/. /out/"
+        volumes:
+            - ./dist:/out

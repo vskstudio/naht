@@ -1,15 +1,13 @@
-# Naht docs site
+# Naht site
 
-A single-page documentation site for Naht, built with **Svelte 5 (runes) + Vite**. The page leads
-with a Naht/Rojo/Argon comparison matrix, then proves each differentiator with a concrete,
-real-looking artifact (a VS Code merge editor, a SQLite state inspector, a `naht serve -vv` log
-stream, a Cargo workspace tree with `cargo test`, and a guided terminal session). Inline-SVG icons
-(no icon-font dependency) and scroll-reveal animations that respect `prefers-reduced-motion`.
+The naht.dev landing page and documentation, built with **Svelte 5 (runes), TypeScript and Vite**,
+on **bun 1.5.0** (`.bun-version`). The page shows a real three-way merge of `Jump.luau`
+(`src/lib/landing/merge.ts`), the guarantees, the comparison with Rojo and Argon, and the three
+commands to come from Rojo. A WebGL point field stitches the hero art together and stops when the
+hero leaves the screen or the reader asks for reduced motion.
 
-The content is **bilingual (EN / FR)** via a small dependency-free i18n layer, and mirrors the repo
-docs: [`../README.md`](../README.md), [`../docs/architecture.md`](../docs/architecture.md),
-and [`../docs/quickstart.md`](../docs/quickstart.md), so it stays a faithful surface over the
-project.
+The docs pages are mdsvex files in `src/content/<locale>/<slug>.svx`, rendered under
+`#/docs/<slug>`.
 
 ## Develop
 
@@ -19,16 +17,18 @@ bun install
 bun run dev        # http://localhost:5173
 ```
 
-## Build & test
+## Checks
 
 ```sh
+bun run format     # bun fmt
+bun run lint       # bun fmt --check, then bun lint (oxlint, type-aware)
+bun run check      # svelte-check
+bun test           # merge, routes, search index, locale, dictionaries
 bun run build      # static output in site/dist/
-bun run preview    # serve the built site locally
-bun run test       # Vitest: i18n logic + EN/FR dictionary parity
+bun run verify     # all of the above, plus the bun version check
 ```
 
-`vite.config.js` sets `base: './'`, so `dist/` works from any path: GitHub Pages subpaths, a static
-host, or opened directly. It also holds the Vitest config (jsdom environment).
+`vite.config.ts` sets `base: './'`, so `dist/` works from any path.
 
 ## Production (naht.dev)
 
@@ -46,13 +46,13 @@ docker compose up --build     # builds, copies ./dist onto the host, container e
 The edge mounts this directory's `dist` read-only as `/var/www/naht` and serves it; rebuild to
 publish a new version and the edge picks it up immediately (no reload needed).
 
-- `Dockerfile`: **build-only** image (Bun build stage, Alpine runtime, both pinned by digest). It builds the Vite SPA and
+- `Dockerfile`: **build-only** image (bun, pinned by digest). It builds the Vite SPA and
   pre-compresses every text asset (`gzip -9 -k`) so the edge serves the `.gz` via `gzip_static` with
   no request-time CPU. There is no runtime server stage.
 - `docker-compose.yml`: a disposable `naht_build` service: it copies `/app/dist` (with the
   pre-compressed `.gz` alongside) onto the host `./dist`, then exits. No `web` network, no exposed
   port.
-- `vite.config.js` sets `build.sourcemap: false` so no original source or local paths ship.
+- `vite.config.ts` sets `build.sourcemap: false` so no original source or local paths ship.
 
 The edge vhost (in the edge repo) owns the SPA fallback to `index.html`,
 immutable caching for hashed assets, security headers, and the `naht/origin.{pem,key}` Cloudflare
@@ -63,29 +63,20 @@ CI (`.github/workflows/ci.yml`) verifies the image builds and runs a Trivy scan 
 HIGH/CRITICAL), but never pushes it anywhere. TLS, the Cloudflare-origin lock-down, and DNS are
 wired up at the edge (private infra), not described here.
 
-## Internationalization
+## Language
 
-Default locale is **`en`**; the FR/EN toggle in the nav persists to `localStorage` and keeps
-`<html lang>` in sync. First-visit locale falls back to `navigator.language`, then `en`. All
-user-visible copy (including artifact contents) lives in the dictionaries, so both languages share
-one set of markup.
+The site speaks English or French, picked once from `navigator.languages`, English otherwise. There
+is no toggle and nothing is stored. Every string lives in `src/i18n/en.ts` and `src/i18n/fr.ts`,
+which share one shape, and the tests reject an empty string or a dash used as punctuation.
 
 ## Structure
 
-| File | Role |
-|---|---|
-| `src/App.svelte` | Page composition: nav, hero, the six numbered blocks, footer |
-| `src/i18n/index.js` | `locale` store, `t` derived dictionary, detection + persistence |
-| `src/i18n/en.js`, `src/i18n/fr.js` | String dictionaries (same key shape) |
-| `src/lib/Hero.svelte`, `SeamPanel.svelte` | Hero copy + the floating disk⇄Studio "seam" visual |
-| `src/lib/ComparisonMatrix.svelte` | 01. Naht/Rojo/Argon table |
-| `src/lib/MergeEditor.svelte` | 02. VS Code 3-way merge editor |
-| `src/lib/StateInspector.svelte` | 03. SQLite `base` table inspector |
-| `src/lib/LogStream.svelte` | 04. `naht serve -vv` colored log stream |
-| `src/lib/WorkspaceTree.svelte` | 05. Cargo workspace tree + `cargo test` ribbon |
-| `src/lib/GuidedTerminal.svelte` | 06. scrolling `init → serve → synced` session |
-| `src/lib/FeatureRow.svelte` | Copy + artifact layout wrapper (snippets, optional flip) |
-| `src/lib/LanguageToggle.svelte` | FR/EN nav switch |
-| `src/lib/Icon.svelte` | Inline-SVG icon set (stroke, `currentColor`) |
-| `src/lib/reveal.js` | Scroll-reveal Svelte action (IntersectionObserver) |
-| `src/app.css` | Design tokens, theme, base styles |
+| Path                           | Role                                                            |
+| ------------------------------ | --------------------------------------------------------------- |
+| `src/App.svelte`               | Routes the hash to the landing page, the docs or the legal page |
+| `src/i18n/`                    | Dictionaries and the locale picked from the browser             |
+| `src/lib/landing/`             | Hero, seam field, merge demo, guarantees, comparison, install   |
+| `src/lib/docs/`                | Docs layout, sidebar, table of contents, search, callouts       |
+| `src/lib/brand/`               | Logo, GitHub mark, stitch                                       |
+| `src/app.css`                  | Colour tokens and base styles                                   |
+| `scripts/check-bun-version.ts` | Keeps `.bun-version`, the Dockerfile and the local bun in step  |

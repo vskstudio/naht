@@ -7,6 +7,7 @@ desc: "The five ideas (peers, the persisted base, snapshots, convention, and nev
 
 <script>
   import Callout from '../../lib/docs/Callout.svelte'
+  import SeamMap from '../../lib/docs/blocks/SeamMap.svelte'
 </script>
 
 Five ideas explain almost everything Naht does. Hold these and the rest of the docs read as detail.
@@ -40,6 +41,36 @@ the two current versions.
 
 </Callout>
 
+Here is the clean case. Disk changed the first line, Studio changed the last one, the base says neither
+of them touched the other's line:
+
+```lua title="base (.naht/state.db)"
+local a = 1
+local b = 2
+local c = 3
+```
+
+```lua title="src/Values.luau (disk)"
+local a = 10
+local b = 2
+local c = 3
+```
+
+```lua title="Values (Studio)"
+local a = 1
+local b = 2
+local c = 30
+```
+
+```lua title="merged, written to both sides"
+local a = 10
+local b = 2
+local c = 30
+```
+
+Had both sides edited `local a`, the edits would overlap: Naht writes `FS` and `Studio` conflict
+markers into the file and freezes the path. See [Conflicts](#/docs/conflicts).
+
 ## 3. Snapshots and reconciliation
 
 A **snapshot** is Naht's neutral representation of an instance: class, properties, and content,
@@ -52,8 +83,21 @@ unit-tested over an in-memory virtual filesystem: no disk, no network.
 
 The mapping between files and the Roblox instance tree is **convention-first**. `foo.luau` is a
 `ModuleScript`, `foo.server.luau` is a `Script`, a directory is a `Folder`, and an `init.luau` makes
-its directory *become* an instance. You only write config for the exceptions. See
-[File mapping](#/docs/file-mapping).
+its directory *become* an instance. You only write config for the exceptions.
+
+<SeamMap
+  disk="File"
+  studio="Instance"
+  rows={[
+    [0, "Shop.luau", "ModuleScript", "Shop"],
+    [0, "Game.server.luau", "Script", "Game"],
+    [0, "Camera.client.luau", "LocalScript", "Camera"],
+    [0, "Assets/", "Folder", "Assets"],
+    [0, "Inventory/init.luau", "ModuleScript", "Inventory"],
+  ]}
+/>
+
+See [File mapping](#/docs/file-mapping) for the full table.
 
 ## 5. Never destructive
 

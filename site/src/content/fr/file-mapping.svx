@@ -5,6 +5,10 @@ accent: fs
 desc: "Comment la structure du système de fichiers se mappe à l'arbre d'instances Roblox par convention, et les deux échappatoires pour les exceptions."
 ---
 
+<script>
+  import SeamMap from '../../lib/docs/blocks/SeamMap.svelte'
+</script>
+
 Naht mappe ton système de fichiers à l'arbre d'instances Roblox **d'abord par convention**. Pour le cas
 courant, tu n'écris *aucune* config. La structure *est* le mapping. Les exceptions vivent dans
 `naht.toml` (voir [Configuration](#/docs/configuration)).
@@ -34,14 +38,18 @@ comme `CON` ou `LPT1`, sur toutes les plateformes.
 
 ### Exemple
 
-```
-src/
-  init.luau            -> ModuleScript "src"
-  Util.luau            -> ├─ ModuleScript "Util"
-  Network/             -> ├─ Folder "Network"
-    Remote.luau        -> │   └─ ModuleScript "Remote"
-  Main.server.luau     -> └─ Script "Main"
-```
+<SeamMap
+  disk="src/"
+  studio="Arbre d'instances"
+  rows={[
+    [0, "src/", "ModuleScript", "src"],
+    [1, "init.luau", "", "src.Source"],
+    [1, "Util.luau", "ModuleScript", "Util"],
+    [1, "Network/", "Folder", "Network"],
+    [2, "Remote.luau", "ModuleScript", "Remote"],
+    [1, "Main.server.luau", "Script", "Main"],
+  ]}
+/>
 
 ## Frontmatter de propriétés
 
@@ -49,7 +57,7 @@ Les propriétés non par défaut vivent **avec la source**, sous forme de commen
 pas dans un fichier sidecar séparé. C'est le contre-pied délibéré aux fichiers `.meta.json` éparpillés
 de Rojo :
 
-```lua
+```lua title="src/Main.server.luau"
 --!naht { Disabled = true }
 print("this script ships disabled")
 ```

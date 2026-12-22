@@ -3,7 +3,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-offenders=$(git ls-files -z -- ':(exclude)Cargo.lock' ':(exclude)**/package-lock.json' \
+offenders=$(git ls-files -z -- ':(exclude)Cargo.lock' ':(exclude)**/bun.lock' \
     | xargs -0 grep -n -I -P '[\x{2013}\x{2014}]' /dev/null || true)
 
 if [ -n "$offenders" ]; then

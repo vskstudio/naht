@@ -1,78 +1,136 @@
-<script>
-  import { sections, sectionTitles } from './nav.js'
-  import { getMeta } from './registry.js'
-  import Icon from '../Icon.svelte'
-  export let slug
-  export let locale = 'en'
-  export let open = false
-  export let onClose = () => {}
+<script lang="ts">
+    import { t } from "../../i18n"
+    import { doc } from "../links"
+    import { SECTIONS } from "./nav"
+    import { titleOf } from "./registry"
 
-  $: titles = sectionTitles[locale] ?? sectionTitles.en
+    let { slug, open, onClose }: { slug: string; open: boolean; onClose: () => void } = $props()
 </script>
 
-<aside class="sidebar" class:drawer-open={open}>
-  <nav>
-    {#each sections as section}
-      <div class="group">
-        <div class="group-title">
-          <Icon name={section.icon} size={13} stroke={2.2} />
-          <span>{titles[section.id]}</span>
-        </div>
-        {#each section.items as item}
-          <a
-            class="link accent-{item.accent}"
-            class:active={item.slug === slug}
-            href={`#/docs/${item.slug}`}
-            on:click={onClose}
-          >
-            <Icon name={item.icon} size={16} stroke={1.9} />
-            <span>{getMeta(locale, item.slug).title ?? item.slug}</span>
-          </a>
+{#if open}
+    <button type="button" class="backdrop" aria-label={t.docs.closeMenu} onclick={onClose}></button>
+{/if}
+<aside id="docs-sidebar" class={["sidebar", { open }]}>
+    <nav aria-label={t.nav.docs}>
+        {#each SECTIONS as section (section.id)}
+            <div class="group">
+                <div class="group-title">{t.docs.sections[section.id]}</div>
+                {#each section.slugs as item (item)}
+                    <a
+                        href={doc(item)}
+                        aria-current={item === slug ? "page" : undefined}
+                        onclick={onClose}
+                    >
+                        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+                            <path
+                                d="M1 1l8 8M9 1L1 9"
+                                stroke="var(--thread)"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                            />
+                        </svg>
+                        {titleOf(item)}
+                    </a>
+                {/each}
+            </div>
         {/each}
-      </div>
-    {/each}
-  </nav>
+    </nav>
 </aside>
 
 <style>
-  .sidebar { padding: 30px 14px; }
-  nav { position: sticky; top: 76px; }
-  .group { margin-bottom: 26px; }
-  .group-title {
-    display: flex; align-items: center; gap: 8px;
-    font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase;
-    color: var(--text-faint); margin-bottom: 10px; padding: 0 10px;
-  }
-  .group-title :global(svg) { opacity: 0.6; }
-  .link {
-    display: flex; align-items: center; gap: 10px;
-    padding: 7px 10px; border-radius: 8px; color: var(--text-dim); font-size: 0.92rem;
-    position: relative; transition: color 0.14s ease, background 0.14s ease;
-  }
-  .link :global(svg) { flex-shrink: 0; opacity: 0.7; transition: opacity 0.14s ease, color 0.14s ease; }
-  .link:hover { color: var(--text); background: var(--bg-soft); }
-  .link:hover :global(svg) { opacity: 1; }
-  .link.active { color: var(--text); background: var(--bg-soft); font-weight: 550; }
-  .link.active::before {
-    content: ''; position: absolute; left: -14px; top: 50%; transform: translateY(-50%);
-    width: 3px; height: 18px; border-radius: 0 3px 3px 0; background: var(--accent, var(--fs));
-  }
-  .link.active :global(svg) { opacity: 1; color: var(--accent, var(--fs)); }
-  .accent-fs { --accent: var(--fs); }
-  .accent-studio { --accent: var(--studio); }
-  .accent-merge { --accent: var(--merge); }
-
-  @media (max-width: 720px) {
     .sidebar {
-      position: fixed; top: 56px; left: 0; bottom: 0;
-      width: min(280px, 85vw); background: var(--bg);
-      border-right: 1px solid var(--border); z-index: 30; overflow-y: auto;
-      transform: translateX(-100%); transition: transform 0.25s ease;
+        flex: 0 0 248px;
+        position: sticky;
+        top: 64px;
+        height: calc(100vh - 64px);
+        overflow-y: auto;
+        padding: 32px 0 40px;
+        border-right: 1px solid var(--line);
     }
-    .sidebar.drawer-open { transform: translateX(0); }
-    nav { position: static; }
-  }
-  @media (max-width: 720px) and (prefers-reduced-motion: reduce) {
-    .sidebar { transition: none; }
-  }
+
+    nav {
+        padding-right: 16px;
+    }
+
+    .group {
+        margin-bottom: 22px;
+    }
+
+    .group-title {
+        font-size: 16px;
+        font-weight: 650;
+        margin-bottom: 4px;
+    }
+
+    a {
+        position: relative;
+        display: flex;
+        align-items: center;
+        min-height: 38px;
+        padding: 0 12px 0 22px;
+        border-radius: 8px;
+        font-size: 15px;
+        line-height: 1.3;
+        color: var(--ink-soft);
+        transition: background 0.15s;
+    }
+
+    a:hover {
+        text-decoration: none;
+        background: var(--surface);
+        color: var(--ink);
+    }
+
+    a svg {
+        position: absolute;
+        left: 7px;
+        opacity: 0;
+    }
+
+    a[aria-current="page"] {
+        background: rgba(224, 72, 43, 0.16);
+        font-weight: 650;
+        color: var(--ink);
+    }
+
+    a[aria-current="page"] svg {
+        opacity: 1;
+    }
+
+    .backdrop {
+        display: none;
+    }
+
+    @media (max-width: 960px) {
+        .sidebar {
+            position: fixed;
+            top: 64px;
+            left: 0;
+            bottom: 0;
+            height: auto;
+            width: min(300px, 85vw);
+            z-index: 30;
+            padding: 24px 0 40px 20px;
+            background: var(--bg);
+            transform: translateX(-100%);
+            visibility: hidden;
+            transition:
+                transform 0.22s ease,
+                visibility 0.22s;
+        }
+
+        .sidebar.open {
+            transform: none;
+            visibility: visible;
+        }
+
+        .backdrop {
+            display: block;
+            position: fixed;
+            inset: 64px 0 0;
+            z-index: 29;
+            border: none;
+            background: rgba(10, 8, 10, 0.6);
+        }
+    }
 </style>

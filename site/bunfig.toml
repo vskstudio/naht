@@ -1,0 +1,11 @@
+[install]
+minimumReleaseAge = 86400
+
+[fmt]
+printWidth = 100
+tabWidth = 4
+semi = false
+trailingComma = "all"
+
+[test]
+root = "src"
